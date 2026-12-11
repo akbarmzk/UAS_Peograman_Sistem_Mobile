@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # FinTrack — Personal Finance Management App
 
 > **"Kelola Uang, Atur Masa Depan"**
@@ -113,3 +114,6 @@ flutter build apk --release
 ```
 
 File APK release akan dihasilkan pada `build/app/outputs/flutter-apk/app-release.apk`.
+=======
+# UAS_Peograman_Sistem_Mobile
+>>>>>>> d631104ec3f2f5e570ca610f8b0afa0993e874ce
