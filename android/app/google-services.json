@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "605807148664",
+    "project_id": "my-app-4bc11",
+    "storage_bucket": "my-app-4bc11.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:605807148664:android:6c1995b350f7c43d99f78d",
+        "android_client_info": {
+          "package_name": "com.fintrack.fintrack"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "605807148664-bh7e41ctbvlhm8mounj2umhb965ltgf8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDVNOzQ-8ebLZas6WTL3YAq9-XRdRlZOBI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "605807148664-bh7e41ctbvlhm8mounj2umhb965ltgf8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
