@@ -14,7 +14,7 @@ class LocalDbProvider {
   final Map<String, TransactionModel> _webTransactions = {};
   final Map<String, CategoryModel> _webCategories = {};
 
-  LocalDbProvider({String? customPath}) : _customPath = customPath;
+  LocalDbProvider({this._customPath});
 
   Future<Database> get database async {
     if (_db != null && _db!.isOpen) return _db!;

@@ -14,14 +14,11 @@ class SyncService extends GetxService {
   final ConnectivityService _connectivity;
 
   SyncService({
-    required AuthRepository authRepo,
+    required this._authRepo,
     required CategoryRepository categoryRepo,
-    required TransactionRepository txRepo,
-    required ConnectivityService connectivity,
-  })  : _authRepo = authRepo,
-        _categoryRepo = categoryRepo,
-        _txRepo = txRepo,
-        _connectivity = connectivity;
+    required this._txRepo,
+    required this._connectivity,
+  })  : _categoryRepo = categoryRepo;
 
   final RxBool isSyncing = false.obs;
   final RxString syncStatusMessage = 'Belum disinkronkan'.obs;

@@ -14,11 +14,9 @@ class AuthRepository {
 
   AuthRepository({
     FirebaseAuth? auth,
-    required FirestoreProvider firestoreProvider,
-    required LocalDbProvider localDbProvider,
-  })  : _customAuth = auth,
-        _firestoreProvider = firestoreProvider,
-        _localDbProvider = localDbProvider;
+    required this._firestoreProvider,
+    required this._localDbProvider,
+  })  : _customAuth = auth;
 
   bool get isFirebaseReady => Firebase.apps.isNotEmpty;
   FirebaseAuth get _auth => _customAuth ?? FirebaseAuth.instance;

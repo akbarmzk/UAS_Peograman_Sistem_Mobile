@@ -14,12 +14,10 @@ class CategoryRepository {
   final Uuid _uuid = const Uuid();
 
   CategoryRepository({
-    required LocalDbProvider localDb,
+    required this._localDb,
     required FirestoreProvider firestore,
-    required ConnectivityService connectivity,
-  })  : _localDb = localDb,
-        _firestore = firestore,
-        _connectivity = connectivity;
+    required this._connectivity,
+  })  : _firestore = firestore;
 
   Future<List<CategoryModel>> getCategories(String userId) async {
     var local = await _localDb.getCategories(userId);

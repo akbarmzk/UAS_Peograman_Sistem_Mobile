@@ -13,12 +13,10 @@ class TransactionRepository {
   final Uuid _uuid = const Uuid();
 
   TransactionRepository({
-    required LocalDbProvider localDb,
+    required this._localDb,
     required FirestoreProvider firestore,
-    required ConnectivityService connectivity,
-  })  : _localDb = localDb,
-        _firestore = firestore,
-        _connectivity = connectivity;
+    required this._connectivity,
+  })  : _firestore = firestore;
 
   Future<List<TransactionModel>> getTransactions(String userId) {
     return _localDb.getTransactions(userId);
