@@ -124,4 +124,10 @@ build/app/outputs/flutter-apk/app-release.apk
 
 **Project UAS Pemrograman Sistem Mobile**
 
-Dikembangkan menggunakan Flutter.
+Kelas: A
+Kelompok: 2
+
+Dikembangkan oleh:
+1. Muhammad Akbar Muzaki (3337240019)
+2. Faishal Danni (3337240072)
+3. Zahra Ria Wulandari (3337240092)
