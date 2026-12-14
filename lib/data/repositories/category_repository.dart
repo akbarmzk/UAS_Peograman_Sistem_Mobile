@@ -54,14 +54,20 @@ class CategoryRepository {
     await _localDb.upsertCategory(category);
 
     if (_connectivity.isOnline.value) {
-      try {
-        await _firestore.upsertCategory(category);
-        await _localDb.markCategorySynced(category.id);
-        return category.copyWith(syncStatus: AppConstants.syncSynced);
-      } catch (_) {}
+      // Best-effort remote sync; never block local category creation on remote I/O.
+      _syncCreatedCategory(category);
     }
 
     return category;
+  }
+
+  Future<void> _syncCreatedCategory(CategoryModel category) async {
+    try {
+      await _firestore.upsertCategory(category);
+      await _localDb.markCategorySynced(category.id);
+    } catch (_) {
+      // Keep pending status for the next sync attempt.
+    }
   }
 
   Future<void> syncCategories(String userId) async {
