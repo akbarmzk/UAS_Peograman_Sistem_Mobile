@@ -15,9 +15,9 @@ class CategoryRepository {
 
   CategoryRepository({
     required this._localDb,
-    required FirestoreProvider firestore,
+    required this._firestore,
     required this._connectivity,
-  })  : _firestore = firestore;
+  });
 
   Future<List<CategoryModel>> getCategories(String userId) async {
     var local = await _localDb.getCategories(userId);

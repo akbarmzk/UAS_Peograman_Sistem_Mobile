@@ -15,10 +15,10 @@ class SyncService extends GetxService {
 
   SyncService({
     required this._authRepo,
-    required CategoryRepository categoryRepo,
+    required this._categoryRepo,
     required this._txRepo,
     required this._connectivity,
-  })  : _categoryRepo = categoryRepo;
+  });
 
   final RxBool isSyncing = false.obs;
   final RxString syncStatusMessage = 'Belum disinkronkan'.obs;

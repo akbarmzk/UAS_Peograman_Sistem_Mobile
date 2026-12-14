@@ -14,9 +14,9 @@ class TransactionRepository {
 
   TransactionRepository({
     required this._localDb,
-    required FirestoreProvider firestore,
+    required this._firestore,
     required this._connectivity,
-  })  : _firestore = firestore;
+  });
 
   Future<List<TransactionModel>> getTransactions(String userId) {
     return _localDb.getTransactions(userId);
