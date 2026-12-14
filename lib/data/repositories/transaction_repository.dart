@@ -48,14 +48,20 @@ class TransactionRepository {
     await _localDb.upsertTransaction(tx);
 
     if (_connectivity.isOnline.value) {
-      try {
-        await _firestore.upsertTransaction(tx);
-        await _localDb.markTransactionSynced(tx.id);
-        return tx.copyWith(syncStatus: AppConstants.syncSynced);
-      } catch (_) {}
+      // Best-effort remote sync; never block the local save on remote I/O.
+      _syncCreatedTransaction(tx);
     }
 
     return tx;
+  }
+
+  Future<void> _syncCreatedTransaction(TransactionModel tx) async {
+    try {
+      await _firestore.upsertTransaction(tx);
+      await _localDb.markTransactionSynced(tx.id);
+    } catch (_) {
+      // Keep pending status for the next sync attempt.
+    }
   }
 
   Future<TransactionModel> updateTransaction(TransactionModel existing) async {
@@ -67,14 +73,20 @@ class TransactionRepository {
     await _localDb.upsertTransaction(updated);
 
     if (_connectivity.isOnline.value) {
-      try {
-        await _firestore.upsertTransaction(updated);
-        await _localDb.markTransactionSynced(updated.id);
-        return updated.copyWith(syncStatus: AppConstants.syncSynced);
-      } catch (_) {}
+      // Best-effort remote sync; never block the local save on remote I/O.
+      _syncUpdatedTransaction(updated);
     }
 
     return updated;
+  }
+
+  Future<void> _syncUpdatedTransaction(TransactionModel tx) async {
+    try {
+      await _firestore.upsertTransaction(tx);
+      await _localDb.markTransactionSynced(tx.id);
+    } catch (_) {
+      // Keep pending status for the next sync attempt.
+    }
   }
 
   Future<void> deleteTransaction(String userId, String txId) async {
@@ -82,10 +94,17 @@ class TransactionRepository {
     await _localDb.softDeleteTransaction(txId, now);
 
     if (_connectivity.isOnline.value) {
-      try {
-        await _firestore.deleteTransaction(userId, txId);
-        await _localDb.hardDeleteTransaction(txId);
-      } catch (_) {}
+      // Best-effort remote sync; never block the local delete on remote I/O.
+      _syncDeletedTransaction(userId, txId);
+    }
+  }
+
+  Future<void> _syncDeletedTransaction(String userId, String txId) async {
+    try {
+      await _firestore.deleteTransaction(userId, txId);
+      await _localDb.hardDeleteTransaction(txId);
+    } catch (_) {
+      // Keep pending delete status for the next sync attempt.
     }
   }
 
@@ -112,21 +131,26 @@ class TransactionRepository {
       }
     }
 
-    final remoteList = await _firestore.fetchTransactions(userId);
-    final toSaveLocally = <TransactionModel>[];
+    // Pull remote changes best-effort; pending local writes were already attempted.
+    try {
+      final remoteList = await _firestore.fetchTransactions(userId);
+      final toSaveLocally = <TransactionModel>[];
 
-    for (final remote in remoteList) {
-      final local = await _localDb.getTransactionById(remote.id);
-      if (local == null) {
-        toSaveLocally.add(remote);
-      } else if (local.syncStatus == AppConstants.syncSynced &&
-          remote.updatedAt.isAfter(local.updatedAt)) {
-        toSaveLocally.add(remote);
+      for (final remote in remoteList) {
+        final local = await _localDb.getTransactionById(remote.id);
+        if (local == null) {
+          toSaveLocally.add(remote);
+        } else if (local.syncStatus == AppConstants.syncSynced &&
+            remote.updatedAt.isAfter(local.updatedAt)) {
+          toSaveLocally.add(remote);
+        }
       }
-    }
 
-    if (toSaveLocally.isNotEmpty) {
-      await _localDb.upsertTransactions(toSaveLocally);
+      if (toSaveLocally.isNotEmpty) {
+        await _localDb.upsertTransactions(toSaveLocally);
+      }
+    } catch (_) {
+      // Remote fetch failed or timed out; local data remains the source of truth.
     }
 
     return syncedCount;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fintrack/data/models/category_model.dart';
 import 'package:fintrack/data/models/transaction_model.dart';
@@ -18,9 +20,10 @@ class FirestoreFailure implements Exception {
 /// Remote Cloud Firestore data provider scoped strictly per authenticated user.
 class FirestoreProvider {
   final FirebaseFirestore? _customFirestore;
+  static const Duration _timeout = Duration(seconds: 10);
 
   FirestoreProvider({FirebaseFirestore? firestore})
-      : _customFirestore = firestore;
+    : _customFirestore = firestore;
 
   FirebaseFirestore get _firestore =>
       _customFirestore ?? FirebaseFirestore.instance;
@@ -39,19 +42,18 @@ class FirestoreProvider {
       case 'permission-denied':
         return const FirestoreFailure(
           code: 'permission-denied',
-          message:
-              'Akses ke Cloud Firestore ditolak (permission-denied). Periksa Firestore Security Rules.',
+          message: 'Akses ke Cloud Firestore ditolak (permission-denied). Periksa Firestore Security Rules.',
         );
       case 'unavailable':
         return const FirestoreFailure(
           code: 'unavailable',
-          message:
-              'Server Cloud Firestore tidak dapat dijangkau saat ini (unavailable). Periksa koneksi atau status database Firestore.',
+          message: 'Server Cloud Firestore tidak dapat dijangkau saat ini (unavailable). Periksa koneksi atau status database Firestore.',
         );
       case 'not-found':
         return const FirestoreFailure(
           code: 'not-found',
-          message: 'Data atau database Cloud Firestore tidak ditemukan (not-found).',
+          message:
+              'Data atau database Cloud Firestore tidak ditemukan (not-found).',
         );
       case 'unauthenticated':
         return const FirestoreFailure(
@@ -66,11 +68,23 @@ class FirestoreProvider {
     }
   }
 
+  Future<T> _withTimeout<T>(Future<T> future) {
+    return future.timeout(
+      _timeout,
+      onTimeout: () => throw const FirestoreFailure(
+        code: 'timeout',
+        message: 'Permintaan ke Cloud Firestore melebihi batas waktu. Periksa konfigurasi database dan koneksi internet.',
+      ),
+    );
+  }
+
   // -------------------- USER --------------------
 
   Future<void> saveUser(UserModel user) async {
     try {
-      await _userDoc(user.uid).set(user.toFirestore(), SetOptions(merge: true));
+      await _withTimeout(
+        _userDoc(user.uid).set(user.toFirestore(), SetOptions(merge: true)),
+      );
     } on FirebaseException catch (e) {
       throw _mapFirestoreError(e);
     }
@@ -78,7 +92,7 @@ class FirestoreProvider {
 
   Future<UserModel?> getUser(String uid) async {
     try {
-      final snap = await _userDoc(uid).get();
+      final snap = await _withTimeout(_userDoc(uid).get());
       if (!snap.exists || snap.data() == null) return null;
       return UserModel.fromFirestore(snap.data()!);
     } on FirebaseException catch (e) {
@@ -91,7 +105,7 @@ class FirestoreProvider {
 
   Future<void> upsertTransaction(TransactionModel tx) async {
     try {
-      await _txCol(tx.userId).doc(tx.id).set(tx.toFirestore());
+      await _withTimeout(_txCol(tx.userId).doc(tx.id).set(tx.toFirestore()));
     } on FirebaseException catch (e) {
       throw _mapFirestoreError(e);
     }
@@ -99,7 +113,7 @@ class FirestoreProvider {
 
   Future<void> deleteTransaction(String userId, String txId) async {
     try {
-      await _txCol(userId).doc(txId).delete();
+      await _withTimeout(_txCol(userId).doc(txId).delete());
     } on FirebaseException catch (e) {
       if (e.code == 'not-found') return;
       throw _mapFirestoreError(e);
@@ -108,7 +122,9 @@ class FirestoreProvider {
 
   Future<List<TransactionModel>> fetchTransactions(String userId) async {
     try {
-      final snap = await _txCol(userId).orderBy('date', descending: true).get();
+      final snap = await _withTimeout(
+        _txCol(userId).orderBy('date', descending: true).get(),
+      );
       return snap.docs
           .map((d) => TransactionModel.fromFirestore(d.data()))
           .toList();
@@ -121,19 +137,24 @@ class FirestoreProvider {
 
   Future<void> upsertCategory(CategoryModel category) async {
     try {
-      await _catCol(category.userId).doc(category.id).set(category.toFirestore());
+      await _withTimeout(
+        _catCol(category.userId).doc(category.id).set(category.toFirestore()),
+      );
     } on FirebaseException catch (e) {
       throw _mapFirestoreError(e);
     }
   }
 
-  Future<void> seedCategories(String userId, List<CategoryModel> categories) async {
+  Future<void> seedCategories(
+    String userId,
+    List<CategoryModel> categories,
+  ) async {
     try {
       final batch = _firestore.batch();
       for (final cat in categories) {
         batch.set(_catCol(userId).doc(cat.id), cat.toFirestore());
       }
-      await batch.commit();
+      await _withTimeout(batch.commit());
     } on FirebaseException catch (e) {
       throw _mapFirestoreError(e);
     }
@@ -141,7 +162,7 @@ class FirestoreProvider {
 
   Future<List<CategoryModel>> fetchCategories(String userId) async {
     try {
-      final snap = await _catCol(userId).get();
+      final snap = await _withTimeout(_catCol(userId).get());
       return snap.docs
           .map((d) => CategoryModel.fromFirestore(d.data()))
           .toList();
