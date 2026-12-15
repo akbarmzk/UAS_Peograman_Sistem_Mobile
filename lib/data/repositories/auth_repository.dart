@@ -24,6 +24,16 @@ class AuthRepository {
   User? get currentFirebaseUser => isFirebaseReady ? _auth.currentUser : null;
   String? get currentUid => isFirebaseReady ? _auth.currentUser?.uid : null;
 
+  /// Resolves a non-empty display name from a Firebase Auth user:
+  /// displayName -> email prefix -> 'Pengguna'.
+  String _resolveName(User user, {String? fallbackEmail}) {
+    final displayName = user.displayName?.trim();
+    if (displayName != null && displayName.isNotEmpty) return displayName;
+    final email = (user.email ?? fallbackEmail ?? '').trim();
+    if (email.contains('@')) return email.split('@').first;
+    return 'Pengguna';
+  }
+
   Future<UserModel> login({
     required String email,
     required String password,
@@ -44,7 +54,7 @@ class AuthRepository {
       }
       try {
         final profile = await _firestoreProvider.getUser(user.uid);
-        if (profile != null) return profile;
+        if (profile != null && profile.name.trim().isNotEmpty) return profile;
       } on FirestoreFailure catch (e) {
         if (e.code == 'permission-denied') {
           rethrow;
@@ -55,7 +65,7 @@ class AuthRepository {
 
       return UserModel(
         uid: user.uid,
-        name: user.displayName ?? email.split('@').first,
+        name: _resolveName(user, fallbackEmail: email),
         email: user.email ?? email.trim(),
         createdAt: DateTime.now(),
       );
@@ -113,13 +123,13 @@ class AuthRepository {
     if (user == null) return null;
     try {
       final remote = await _firestoreProvider.getUser(user.uid);
-      if (remote != null) return remote;
+      if (remote != null && remote.name.trim().isNotEmpty) return remote;
     } catch (_) {
       // Fallback to FirebaseAuth cached user when offline
     }
     return UserModel(
       uid: user.uid,
-      name: user.displayName ?? (user.email?.split('@').first ?? 'Pengguna'),
+      name: _resolveName(user),
       email: user.email ?? '',
       createdAt: user.metadata.creationTime ?? DateTime.now(),
     );

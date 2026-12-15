@@ -18,6 +18,7 @@ class NotificationService extends GetxService {
   Future<NotificationService> init() async {
     if (!kIsWeb) {
       tz.initializeTimeZones();
+      _configureLocalTimezone();
 
       const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
       const initSettings = InitializationSettings(android: androidSettings);
@@ -29,7 +30,47 @@ class NotificationService extends GetxService {
     reminderHour.value = prefs.getInt(AppConstants.prefReminderHour) ?? 20;
     reminderMinute.value = prefs.getInt(AppConstants.prefReminderMinute) ?? 0;
 
+    // Jadwalkan ulang agar pengingat lama (yang terjadwal dalam UTC) ikut
+    // dikoreksi ke zona waktu perangkat.
+    if (!kIsWeb && isEnabled.value) {
+      try {
+        await _scheduleDaily(
+          hour: reminderHour.value,
+          minute: reminderMinute.value,
+        );
+      } catch (e) {
+        debugPrint('Gagal menjadwalkan ulang pengingat: $e');
+      }
+    }
+
     return this;
+  }
+
+  /// Menyetel `tz.local` sesuai zona waktu perangkat. Tanpa ini `tz.local`
+  /// bernilai UTC sehingga pengingat berbunyi di jam yang salah.
+  void _configureLocalTimezone() {
+    final offset = DateTime.now().timeZoneOffset;
+
+    // Zona waktu Indonesia dicocokkan lebih dulu berdasarkan offset.
+    const indonesia = {
+      7: 'Asia/Jakarta', // WIB
+      8: 'Asia/Makassar', // WITA
+      9: 'Asia/Jayapura', // WIT
+    };
+    final id = offset.inMinutes % 60 == 0 ? indonesia[offset.inHours] : null;
+    if (id != null) {
+      tz.setLocalLocation(tz.getLocation(id));
+      return;
+    }
+
+    // Selain Indonesia: pakai lokasi mana pun yang offset-nya sama saat ini.
+    for (final location in tz.timeZoneDatabase.locations.values) {
+      if (tz.TZDateTime.now(location).timeZoneOffset == offset) {
+        tz.setLocalLocation(location);
+        return;
+      }
+    }
+    // Jika tidak ada yang cocok, biarkan UTC.
   }
 
   Future<bool> requestPermission() async {

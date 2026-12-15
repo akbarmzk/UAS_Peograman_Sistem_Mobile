@@ -24,6 +24,11 @@ class AppConstants {
   static const String notificationChannelDesc =
       'Pengingat harian untuk mencatat pemasukan dan pengeluaran';
 
+  // Input length limits (must match firestore.rules)
+  static const int maxUserNameLength = 120;
+  static const int maxCategoryNameLength = 60;
+  static const int maxDescriptionLength = 500;
+
   // Transaction & Sync Types
   static const String typeIncome = 'income';
   static const String typeExpense = 'expense';

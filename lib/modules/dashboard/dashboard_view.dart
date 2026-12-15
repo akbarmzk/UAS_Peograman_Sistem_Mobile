@@ -37,8 +37,8 @@ class DashboardView extends GetView<MainController> {
             );
           }
 
-          final userName = controller.currentUser.value?.name ?? 'Pengguna';
-          final firstName = userName.split(' ').first;
+          final rawName = controller.currentUser.value?.name.trim() ?? '';
+          final userName = rawName.isNotEmpty ? rawName : 'Pengguna';
           final monthlyIncome = controller.monthlyIncomeFor(now);
           final monthlyExpense = controller.monthlyExpenseFor(now);
           final hide = controller.hideBalance.value;
@@ -59,7 +59,9 @@ class DashboardView extends GetView<MainController> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Halo, $firstName!',
+                            'Halo, $userName!',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: Theme.of(context)
                                 .textTheme
                                 .headlineSmall
