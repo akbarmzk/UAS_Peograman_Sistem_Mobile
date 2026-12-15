@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:fintrack/app/constants/app_colors.dart';
+import 'package:fintrack/app/constants/app_constants.dart';
 import 'package:fintrack/app/utils/validators.dart';
 import 'package:fintrack/modules/auth/auth_controller.dart';
 
@@ -85,6 +87,11 @@ class RegisterView extends GetView<AuthController> {
                   controller: controller.nameController,
                   textInputAction: TextInputAction.next,
                   textCapitalization: TextCapitalization.words,
+                  inputFormatters: [
+                    LengthLimitingTextInputFormatter(
+                      AppConstants.maxUserNameLength,
+                    ),
+                  ],
                   validator: (v) => AppValidators.requiredField(v, 'Nama lengkap'),
                   onChanged: (_) => controller.clearError(),
                   decoration: const InputDecoration(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:fintrack/app/constants/app_colors.dart';
 import 'package:fintrack/app/constants/app_constants.dart';
@@ -141,6 +142,11 @@ class CategoryView extends GetView<CategoryController> {
               TextField(
                 controller: controller.nameController,
                 textCapitalization: TextCapitalization.words,
+                inputFormatters: [
+                  LengthLimitingTextInputFormatter(
+                    AppConstants.maxCategoryNameLength,
+                  ),
+                ],
                 decoration: const InputDecoration(
                   hintText: 'Nama kategori (contoh: Kopi, Kos)',
                 ),

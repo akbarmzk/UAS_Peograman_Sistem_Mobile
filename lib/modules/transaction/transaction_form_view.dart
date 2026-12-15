@@ -261,6 +261,11 @@ class TransactionFormView extends GetView<TransactionFormController> {
                   controller: controller.descriptionController,
                   maxLines: 2,
                   textCapitalization: TextCapitalization.sentences,
+                  inputFormatters: [
+                    LengthLimitingTextInputFormatter(
+                      AppConstants.maxDescriptionLength,
+                    ),
+                  ],
                   validator: (v) => AppValidators.requiredField(v, 'Deskripsi'),
                   decoration: const InputDecoration(
                     hintText: 'Contoh: Makan siang di kantin',

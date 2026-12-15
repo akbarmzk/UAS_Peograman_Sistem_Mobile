@@ -1,6 +1,8 @@
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fintrack/app/constants/app_constants.dart';
+import 'package:fintrack/app/routes/app_routes.dart';
 import 'package:fintrack/data/models/category_model.dart';
 import 'package:fintrack/data/models/transaction_model.dart';
 import 'package:fintrack/data/models/user_model.dart';
@@ -50,7 +52,18 @@ class MainController extends GetxController {
 
   Future<void> loadAllData({bool triggerSync = false}) async {
     final uid = _authRepo.currentUid;
-    if (uid == null) return;
+    if (uid == null) {
+      // Sesi tidak valid / Firebase belum siap: hentikan loading dan arahkan
+      // ke login agar layar tidak berputar selamanya.
+      isLoading.value = false;
+      errorMessage.value = 'Sesi login tidak ditemukan. Silakan masuk kembali.';
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (Get.currentRoute != AppRoutes.login) {
+          Get.offAllNamed(AppRoutes.login);
+        }
+      });
+      return;
+    }
 
     try {
       if (transactions.isEmpty) {

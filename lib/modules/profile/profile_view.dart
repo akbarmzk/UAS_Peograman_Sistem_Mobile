@@ -22,7 +22,8 @@ class ProfileView extends GetView<ProfileController> {
       body: SafeArea(
         child: Obx(() {
           final user = mainController.currentUser.value;
-          final name = user?.name ?? 'Pengguna FinTrack';
+          final rawName = user?.name.trim() ?? '';
+          final name = rawName.isNotEmpty ? rawName : 'Pengguna FinTrack';
           final email = user?.email ?? '-';
           final initial = name.isNotEmpty ? name[0].toUpperCase() : 'F';
 
